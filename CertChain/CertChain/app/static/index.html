@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CertChain | Blockchain Certificate Verification</title>
+<style>
+:root{--navy:#14284b;--blue:#2457c5;--bg:#f2f4f9;--card:#fff;--text:#1b2438;--muted:#6b7488;--line:#e1e6f0;--green:#16803c;--red:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+aside{width:230px;background:var(--navy);color:#fff;padding:20px 0;position:fixed;top:0;bottom:0;display:flex;flex-direction:column}
+.logo{padding:0 22px 22px;font-size:21px;font-weight:700;letter-spacing:.3px}.logo small{display:block;font-size:11px;font-weight:400;opacity:.65;margin-top:3px}
+nav a{display:block;padding:12px 22px;color:#c9d4ee;cursor:pointer;font-size:14.5px;border-left:3px solid transparent}
+nav a:hover{background:#1c3566}nav a.active{background:#1c3566;color:#fff;border-left-color:#6fa0ff}
+.side-foot{margin-top:auto;padding:16px 22px;font-size:12px;opacity:.8}
+main{margin-left:230px;flex:1;padding:26px 32px;max-width:1150px}
+h1{margin:0 0 4px;font-size:24px}.sub{color:var(--muted);margin:0 0 22px;font-size:14px}
+body.public .issuer-only{display:none}
+.view{display:none}.view.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--card);border-radius:10px;padding:16px 18px;border:1px solid var(--line)}
+.stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}.stat .v{font-size:26px;font-weight:700;margin-top:6px;word-break:break-all}
+.card{background:var(--card);border-radius:10px;padding:20px;border:1px solid var(--line);margin-bottom:16px}
+.card h2{margin:0 0 14px;font-size:16px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:4px}
+input{padding:10px;border:1px solid #c9d1e1;border-radius:6px;width:100%;font-size:14px}input:focus{outline:2px solid #9db8f0;border-color:var(--blue)}
+button{background:var(--blue);color:#fff;border:0;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:14px;margin-top:12px;margin-right:6px}
+button:hover{filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait}button.red{background:var(--red)}button.grey{background:#5d6679}button.green{background:var(--green)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}.b-ok{background:#e2f5e8;color:var(--green)}.b-bad{background:#fde6e4;color:var(--red)}
+.msg{margin-top:12px;padding:12px;border-radius:7px;font-size:14px;word-break:break-all}.ok{background:#e2f5e8;color:#11602d}.bad{background:#fde6e4;color:#8a1c14}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
+tr.click:hover{background:#f5f8ff;cursor:pointer}
+.block{border:1px solid var(--line);border-left:5px solid var(--green);background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:12px;font-size:13px;word-break:break-all}
+.block.bad{border-left-color:var(--red);background:#fff6f5}.block code{font-size:11.5px;color:#39466b}.block .t{display:flex;justify-content:space-between;margin-bottom:6px}
+.arrow{text-align:center;color:#9aa5bf;margin:-4px 0 6px;font-size:18px}
+#toast{position:fixed;right:22px;bottom:22px;background:#222c45;color:#fff;padding:12px 18px;border-radius:8px;font-size:14px;display:none;z-index:50}
+.modal{position:fixed;inset:0;background:rgba(10,18,40,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:16px;overflow:auto}
+.cert{background:#fffdf6;width:760px;max-width:100%;border:10px double #14284b;padding:34px 40px;text-align:center;position:relative}
+.cert h3{margin:0;font-size:30px;color:#14284b;font-family:Georgia,serif;letter-spacing:1px}.cert .small{color:#6b7488;font-size:13px;margin:6px 0}
+.cert .nm{font-size:34px;font-family:Georgia,serif;margin:14px 0;border-bottom:1px solid #aaa;display:inline-block;padding:0 30px}
+.cert .hash{font-size:10.5px;word-break:break-all;color:#555;margin-top:16px;text-align:left}.cert .seal{margin-top:14px;font-weight:700;color:var(--green)}
+.bar{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13px}.bar .n{width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .f{height:16px;background:linear-gradient(90deg,#2457c5,#6fa0ff);border-radius:4px;min-width:4px}.bar .c{color:var(--muted)}
+textarea{width:100%;min-height:110px;padding:10px;border:1px solid #c9d1e1;border-radius:6px;font-family:Consolas,monospace;font-size:13px}
+body.dark{--bg:#0d1322;--card:#161e34;--text:#e6ebf7;--muted:#97a3bf;--line:#28345a}
+body.dark input,body.dark textarea{background:#0d1322;color:#e6ebf7;border-color:#2a3760}
+body.dark .block{background:#161e34}body.dark .block.bad{background:#2c1a1e}body.dark .block code{color:#9db3f0}
+body.dark tr.click:hover{background:#1e2848}body.dark .b-ok,body.dark .ok{background:#12351f;color:#7be0a0}body.dark .b-bad,body.dark .bad{background:#3a1a1c;color:#ff9b94}
+body.dark .msg.ok{background:#12351f;color:#7be0a0}body.dark .msg.bad{background:#3a1a1c;color:#ff9b94}
+@media print{body *{visibility:hidden}.modal,.modal *{visibility:visible}.modal{position:absolute;background:#fff;display:block!important}.noprint{display:none!important}}
+@media(max-width:800px){aside{position:static;width:100%;flex-direction:row;overflow:auto;padding:0}.logo,.side-foot{display:none}nav{display:flex}nav a{white-space:nowrap}main{margin:0;padding:16px}body{flex-direction:column}}
+</style></head><body>
+<aside>
+ <div class="logo">&#9919; CertChain<small>Blockchain Certificates System</small></div>
+ <nav>
+  <a data-v="dash" class="active">Dashboard</a><a data-v="issue" class="issuer-only">Issue Certificate</a><a data-v="verify">Verify Certificate</a>
+  <a data-v="search">Search Records</a><a data-v="ledger">Blockchain Ledger</a><a data-v="security" class="issuer-only">Security Demo</a><a data-v="audit" class="issuer-only">Audit Log</a>
+ </nav>
+ <div class="side-foot"><button class="grey" style="padding:6px 12px;font-size:12px;margin:0 0 10px" onclick="toggleDark()">&#9790; Dark / Light</button><br><div id="authState">Role: Public Verifier</div><button id="logoutBtn" class="grey" style="padding:6px 12px;font-size:12px" onclick="logout()">Logout</button></div>
+</aside>
+<main>
+<!-- DASHBOARD -->
+<section class="view active" id="dash"><h1>Dashboard</h1><p class="sub">Live status of the certificate blockchain</p>
+ <div class="grid">
+  <div class="stat"><div class="l">Certificates Issued</div><div class="v" id="sCerts">-</div></div>
+  <div class="stat"><div class="l">Total Blocks</div><div class="v" id="sBlocks">-</div></div>
+  <div class="stat"><div class="l">Chain Status</div><div class="v" id="sStatus">-</div></div>
+  <div class="stat"><div class="l">PoW Difficulty</div><div class="v" id="sDiff">-</div></div>
+  <div class="stat"><div class="l">Avg Mining Time</div><div class="v" id="sMine">-</div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card"><h2>Certificates by Course</h2><div id="chCourse"></div></div><div class="card"><h2>Certificates by Year</h2><div id="chYear"></div></div></div>
+ <div class="card"><h2>Recent Certificates</h2><div id="recent"></div></div>
+ <div class="card"><h2>How it works</h2><p style="margin:0;font-size:14px;line-height:1.7">1. The issuer logs in and enters student details. &nbsp;2. The certificate is signed with the issuer key (HMAC-SHA256). &nbsp;3. A block is mined using Proof of Work and linked to the previous block by its hash. &nbsp;4. Anyone can verify a certificate using its ID or hash. Any change to the data breaks the hash, the signature or the chain link.</p></div>
+</section>
+<!-- ISSUE -->
+<section class="view" id="issue"><h1>Issue Certificate</h1><p class="sub">Only authorised issuers can add certificates to the blockchain</p>
+ <div class="card" id="issueCard"><h2>New Certificate</h2>
+  <div class="form">
+   <div><label>Student Name</label><input id="name" placeholder="e.g. Hitesh Kumar"></div>
+   <div><label>Roll Number</label><input id="roll" placeholder="e.g. 21CS101"></div>
+   <div><label>Course</label><input id="course" placeholder="e.g. B.Tech Computer Science"></div>
+   <div><label>Grade / CGPA</label><input id="grade" placeholder="e.g. A+ / 9.1"></div>
+   <div><label>Year of Passing</label><input id="year" placeholder="e.g. 2026"></div>
+  </div>
+  <button id="issueBtn" onclick="issue()">Sign &amp; Mine Block</button><div id="issueMsg"></div></div>
+ <div class="card"><h2>Bulk Import (CSV)</h2><p style="font-size:13.5px;color:var(--muted);margin:0 0 10px">One student per line: <code>name,roll_no,course,grade,year</code> (max 50). Paste below or choose a .csv file.</p>
+  <textarea id="bulkText" placeholder="Asha Rao,21CS102,B.Tech CSE,A,2026&#10;Vikram Shah,21EC045,B.Tech ECE,B+,2026"></textarea>
+  <input type="file" id="bulkFile" accept=".csv,.txt" style="margin-top:8px" onchange="loadFile(this)">
+  <button id="bulkBtn" onclick="bulk()">Import &amp; Mine All</button><div id="bulkMsg"></div></div>
+</section>
+<!-- VERIFY -->
+<section class="view" id="verify"><h1>Verify Certificate</h1><p class="sub">Public tool for employers and institutions</p>
+ <div class="card"><label>Certificate ID (CC-2026-XXXXXXXX) or Hash</label><input id="vq" placeholder="Paste certificate ID or hash" onkeydown="if(event.key==='Enter')verify()"><button onclick="verify()">Verify</button><div id="verifyMsg"></div></div>
+</section>
+<!-- SEARCH -->
+<section class="view" id="search"><h1>Search Records</h1><p class="sub">Find certificates by roll number or student name</p>
+ <div class="card"><input id="sq" placeholder="Roll number or name" onkeydown="if(event.key==='Enter')search()"><button onclick="search()">Search</button><div id="searchRes" style="margin-top:14px"></div></div>
+</section>
+<!-- LEDGER -->
+<section class="view" id="ledger"><h1>Blockchain Ledger</h1><p class="sub">Every block, with its hash and link to the previous block. Tampered blocks turn red.</p>
+ <a href="/api/export"><button class="grey" style="margin:0 0 14px">Download Ledger (JSON)</button></a><div id="chain"></div>
+</section>
+<!-- SECURITY -->
+<section class="view" id="security"><h1>Security Demo</h1><p class="sub">Show your examiner how tampering is detected</p>
+ <div class="card"><h2>Step-by-step</h2><p style="font-size:14px;line-height:1.8;margin:0 0 6px">1. Click <b>Check Integrity</b> (should be valid).<br>2. Click <b>Tamper Latest Block</b> (needs issuer login). It secretly edits a grade.<br>3. Click <b>Check Integrity</b> again: the exact broken block is reported.<br>4. Open the Ledger to see the red block. Click <b>Reset Chain</b> to start fresh.</p>
+  <button class="green" onclick="validateChain()">Check Integrity</button>
+  <button class="red" onclick="tamper()">Tamper Latest Block</button>
+  <button class="grey" onclick="resetChain()">Reset Chain</button><div id="valMsg"></div></div>
+</section>
+<section class="view" id="audit"><h1>Audit Log</h1><p class="sub">Record of every important action in the system</p>
+ <div class="card"><div id="auditTbl"></div></div></section>
+</main>
+<div class="modal" id="modal"><div><div class="cert" id="certBox"></div>
+ <div class="noprint" style="text-align:center;margin-top:10px"><a id="pdfLink" href="#"><button class="green">Download PDF</button></a><button onclick="printCert()">Print</button><button class="grey" onclick="copyLink()">Copy Verify Link</button><button class="grey" onclick="closeModal()">Close</button></div></div></div>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let token=sessionStorage.getItem("cc_token")||"";let role=sessionStorage.getItem("cc_role");const qs=new URLSearchParams(location.search);if(location.pathname==="/verify"&&!role){role="public";sessionStorage.setItem("cc_role","public")}
+const api=async(u,m="GET",b)=>{const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json","X-Token":token},body:b?JSON.stringify(b):undefined});
+ const d=await r.json();if(r.status===401&&d.error==="Issuer login required"){logout()}return d};
+const msg=(id,ok,t)=>$(id).innerHTML=`<div class="msg ${ok?"ok":"bad"}">${t}</div>`;
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",2600)}
+function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("active",e.id===v));
+ document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("active",a.dataset.v===v));
+ if(v==="dash")loadDash();if(v==="ledger")loadChain();if(v==="audit")loadAudit()}
+document.querySelectorAll("nav a").forEach(a=>a.onclick=()=>go(a.dataset.v));
+function logout(){fetch("/api/logout",{method:"POST",headers:{"X-Token":token}}).finally(()=>{sessionStorage.clear();location.href="/"})}
+function printCert(){const w=window.open("","_blank");if(!w){toast("Allow pop-ups or use Download PDF");return}
+ w.document.write("<html><head><title>Certificate</title><style>body{font-family:Georgia,serif;padding:20px}.cert{border:10px double #14284b;padding:34px 40px;text-align:center}.nm{font-size:32px;border-bottom:1px solid #999;display:inline-block;padding:0 30px;margin:14px 0}.hash{font-size:10px;word-break:break-all;text-align:left;margin-top:16px}.small{color:#666;font-size:13px}h3{font-size:28px;margin:6px 0;color:#14284b}.seal{color:#16803c;font-weight:bold;margin-top:12px}</style></head><body><div class=cert>"+$("certBox").innerHTML+"</div></body></html>");
+ w.document.close();w.focus();setTimeout(()=>w.print(),300)}
+function certModal(b){const c=b.certificate;$("certBox").innerHTML=`<div class="small">${esc(c.issuer)}</div><h3>CERTIFICATE OF ACHIEVEMENT</h3>
+ <div class="small">This is to certify that</div><div class="nm">${esc(c.name)}</div>
+ <div>(Roll No: <b>${esc(c.roll_no)}</b>) has successfully completed</div><div style="font-size:21px;margin:10px 0"><b>${esc(c.course)}</b></div>
+ <div>Grade: <b>${esc(c.grade)}</b> &nbsp;|&nbsp; Year: <b>${esc(c.year)}</b> &nbsp;|&nbsp; Issued: ${esc(c.issued_on)}</div>
+ <div class="seal">&#10003; Verified on Blockchain &mdash; Block #${b.index}</div>
+ <div class="hash"><b>Certificate ID:</b> ${esc(c.certificate_id)}<br><b>Block Hash:</b> ${esc(b.hash)}<br><b>Issuer Signature:</b> ${esc(c.signature)}</div>`;
+ window.curId=c.certificate_id;$("pdfLink").href="/api/certificate.pdf?q="+encodeURIComponent(c.certificate_id);$("modal").style.display="flex"}
+function closeModal(){$("modal").style.display="none"}
+let cache=[];
+async function loadDash(){const s=await api("/api/stats");$("sCerts").textContent=s.certificates;$("sBlocks").textContent=s.blocks;
+ $("sStatus").innerHTML=`<span class="badge ${s.valid?"b-ok":"b-bad"}">${s.valid?"VALID":"TAMPERED"}</span>`;$("sDiff").textContent=s.difficulty+" zeros";$("sMine").textContent=s.avg_mining_ms+" ms";bars("chCourse",s.by_course);bars("chYear",s.by_year);
+ const c=await api("/api/chain");cache=c;const r=c.slice(1).reverse().slice(0,5);
+ $("recent").innerHTML=r.length?`<table><tr><th>ID</th><th>Name</th><th>Course</th><th>Status</th></tr>${r.map(b=>`<tr class="click" onclick="certModal(cache[${b.index}])"><td>${esc(b.certificate.certificate_id)}</td><td>${esc(b.certificate.name)}</td><td>${esc(b.certificate.course)}</td><td><span class="badge ${b.ok?"b-ok":"b-bad"}">${b.ok?"Authentic":"Tampered"}</span></td></tr>`).join("")}</table>`:"<p style='color:#6b7488;margin:0'>No certificates yet. Go to Issue Certificate.</p>"}
+async function loadChain(){const c=await api("/api/chain");cache=c;
+ $("chain").innerHTML=c.slice().reverse().map((b,i,a)=>`<div class="block ${b.ok?"":"bad"}"><div class="t"><b>Block #${b.index}${b.index==0?" (Genesis)":""}</b><span class="badge ${b.ok?"b-ok":"b-bad"}">${b.ok?"Valid":esc(b.issue)}</span></div>
+  ${b.index==0?"Genesis Block":`<b>${esc(b.certificate.name)}</b> (${esc(b.certificate.roll_no)}) &middot; ${esc(b.certificate.course)} &middot; Grade ${esc(b.certificate.grade)} &middot; ${esc(b.certificate.year)}<br>ID: ${esc(b.certificate.certificate_id)}`}
+  <br>Time: ${new Date(b.timestamp*1000).toLocaleString()} &middot; Nonce: ${b.nonce} &middot; Mined in ${b.mining_ms} ms<br>Hash: <code>${esc(b.hash)}</code><br>Prev: <code>${esc(b.previous_hash)}</code></div>${i<a.length-1?'<div class="arrow">&#8595;</div>':""}`).join("")}
+async function issue(){const f={name:$("name").value,roll_no:$("roll").value,course:$("course").value,grade:$("grade").value,year:$("year").value};
+ $("issueBtn").disabled=true;$("issueBtn").textContent="Mining...";const r=await api("/api/issue","POST",f);$("issueBtn").disabled=false;$("issueBtn").textContent="Sign & Mine Block";
+ if(r.error)return msg("issueMsg",false,esc(r.error));
+ msg("issueMsg",true,`Certificate issued in Block #${r.index} (mined in ${r.mining_ms} ms).<br><b>Certificate ID: ${esc(r.certificate.certificate_id)}</b><br>Hash: ${esc(r.hash)}<br><button onclick='certModal(${JSON.stringify(r).replace(/'/g,"&#39;")})'>View Certificate</button>`);
+ ["name","roll","course","grade","year"].forEach(i=>$(i).value="");toast("Block mined and added")}
+async function verify(){const r=await api("/api/verify?q="+encodeURIComponent($("vq").value));
+ if(!r.found)return msg("verifyMsg",false,"No certificate found with this ID or hash. It may be FAKE.");
+ const c=r.block.certificate;if(!r.authentic)return msg("verifyMsg",false,`<b>WARNING: certificate found but TAMPERED.</b><br>${esc(r.message)}`);
+ msg("verifyMsg",true,`<b>&#10003; AUTHENTIC CERTIFICATE</b><br>${esc(c.name)} (${esc(c.roll_no)}) &middot; ${esc(c.course)} &middot; Grade ${esc(c.grade)} &middot; ${esc(c.year)}<br>ID: ${esc(c.certificate_id)} &middot; Block #${r.block.index}<br><button onclick='certModal(${JSON.stringify(r.block).replace(/'/g,"&#39;")})'>View Certificate</button>`)}
+async function search(){const r=await api("/api/search?q="+encodeURIComponent($("sq").value));
+ $("searchRes").innerHTML=r.length?`<table><tr><th>ID</th><th>Name</th><th>Roll</th><th>Course</th><th>Grade</th></tr>${r.map(b=>`<tr class="click" onclick='certModal(${JSON.stringify(b).replace(/'/g,"&#39;")})'><td>${esc(b.certificate.certificate_id)}</td><td>${esc(b.certificate.name)}</td><td>${esc(b.certificate.roll_no)}</td><td>${esc(b.certificate.course)}</td><td>${esc(b.certificate.grade)}</td></tr>`).join("")}</table><p style="font-size:12px;color:#6b7488">Click a row to view the certificate.</p>`:"<div class='msg bad'>No records found.</div>"}
+async function validateChain(){const r=await api("/api/validate");msg("valMsg",r.valid,esc(r.message))}
+async function tamper(){const r=await api("/api/tamper","POST");if(r.ok){toast("Latest block tampered");validateChain()}}
+async function resetChain(){const r=await api("/api/reset","POST");if(r.ok){$("valMsg").innerHTML="";toast("Chain reset")}}
+function bars(id,o){const k=Object.keys(o);if(!k.length){$(id).innerHTML="<p style='color:var(--muted);margin:0'>No data yet</p>";return}
+ const m=Math.max(...Object.values(o));$(id).innerHTML=k.map(n=>`<div class="bar"><div class="n" title="${esc(n)}">${esc(n)}</div><div class="f" style="width:${Math.round(o[n]/m*60)+4}%"></div><div class="c">${o[n]}</div></div>`).join("")}
+async function loadAudit(){const r=await api("/api/audit");if(!Array.isArray(r))return;
+ $("auditTbl").innerHTML=r.length?`<table><tr><th>Time</th><th>Action</th><th>Details</th></tr>${r.map(x=>`<tr><td>${esc(x.time)}</td><td><b>${esc(x.action)}</b></td><td>${esc(x.detail)}</td></tr>`).join("")}</table>`:"<p style='margin:0;color:var(--muted)'>No activity yet.</p>"}
+function loadFile(el){const f=el.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$("bulkText").value=rd.result};rd.readAsText(f)}
+async function bulk(){const rows=$("bulkText").value.split(/\r?\n/).map(l=>l.split(",").map(x=>x.trim())).filter(p=>p.length>=5&&p[0].toLowerCase()!=="name").map(p=>({name:p[0],roll_no:p[1],course:p[2],grade:p[3],year:p[4]}));
+ if(!rows.length)return msg("bulkMsg",false,"No valid rows found. Format: name,roll_no,course,grade,year");
+ $("bulkBtn").disabled=true;$("bulkBtn").textContent="Mining "+rows.length+" blocks...";const r=await api("/api/bulk","POST",{rows});
+ $("bulkBtn").disabled=false;$("bulkBtn").textContent="Import & Mine All";if(r.error)return msg("bulkMsg",false,esc(r.error));
+ msg("bulkMsg",true,`${r.count} certificates mined and added to the blockchain${r.skipped?`, ${r.skipped} rows skipped`:""}.`);$("bulkText").value="";toast(r.count+" blocks mined")}
+function copyLink(){navigator.clipboard.writeText(location.origin+"/verify?q="+window.curId).then(()=>toast("Verification link copied"),()=>toast("Copy failed"))}
+function toggleDark(){const d=document.body.classList.toggle("dark");try{localStorage.setItem("cc_dark",d?"1":"0")}catch(e){}}
+try{if(localStorage.getItem("cc_dark")==="1")document.body.classList.add("dark")}catch(e){}
+$("modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+if(!role){location.href="/"}else{document.body.classList.toggle("public",role!=="issuer");
+ $("authState").textContent=role==="issuer"?"Role: Issuer (logged in)":"Role: Public Verifier";
+ $("logoutBtn").textContent=role==="issuer"?"Logout":"Back to Login";loadDash();
+ if(location.pathname==="/verify"&&qs.get("q")){go("verify");$("vq").value=qs.get("q");verify()}}
+</script></body></html>

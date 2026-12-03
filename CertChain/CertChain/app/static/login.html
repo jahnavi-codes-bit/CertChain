@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CertChain | Login</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:linear-gradient(135deg,#14284b 0%,#2457c5 100%);display:flex;align-items:center;justify-content:center;padding:20px;color:#1b2438}
+.wrap{width:900px;max-width:100%}
+.brand{text-align:center;color:#fff;margin-bottom:26px}.brand h1{margin:0;font-size:34px;letter-spacing:.5px}.brand p{margin:6px 0 0;opacity:.8}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{background:#fff;border-radius:14px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card h2{margin:0 0 6px;font-size:20px;color:#14284b}.card p{margin:0 0 16px;color:#6b7488;font-size:14px;line-height:1.5}
+.icon{font-size:30px;margin-bottom:8px}
+label{font-size:12.5px;color:#6b7488;display:block;margin-bottom:4px}
+input{width:100%;padding:11px;border:1px solid #c9d1e1;border-radius:7px;font-size:15px}input:focus{outline:2px solid #9db8f0;border-color:#2457c5}
+button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:7px;font-size:15px;cursor:pointer;color:#fff;background:#2457c5}
+button:hover{filter:brightness(1.08)}button.alt{background:#16803c}
+.err{margin-top:12px;padding:10px;border-radius:7px;background:#fde6e4;color:#8a1c14;font-size:14px;display:none}
+.foot{text-align:center;color:#fff;opacity:.7;font-size:12.5px;margin-top:20px}
+</style></head><body>
+<div class="wrap">
+ <div class="brand"><h1>&#9919; CertChain</h1><p>Blockchain-Based Student Certificate Verification System</p></div>
+ <div class="cards">
+  <div class="card"><div class="icon">&#128272;</div><h2>Issuer Login</h2>
+   <p>For university staff. Issue digitally signed certificates and run the security demo.</p>
+   <label>Username</label><input value="Issuer" disabled style="background:#f2f4f9;margin-bottom:10px">
+   <label>Password</label><input type="password" id="pw" placeholder="Enter password" onkeydown="if(event.key==='Enter')login()">
+   <button onclick="login()">Login as Issuer</button><div class="err" id="err"></div></div>
+  <div class="card"><div class="icon">&#9989;</div><h2>Public Verifier</h2>
+   <p>For employers and institutions. Verify a certificate with its ID or hash and search records. No password needed.</p>
+   <button class="alt" onclick="guest()">Continue as Verifier</button></div>
+ </div>
+ <div class="foot">Secured with SHA-256 hashing, Proof of Work and HMAC digital signatures</div>
+</div>
+<script>
+sessionStorage.clear();
+async function login(){
+ const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:document.getElementById("pw").value})});
+ const d=await r.json();
+ if(!r.ok){const e=document.getElementById("err");e.textContent=d.error||"Login failed";e.style.display="block";return}
+ sessionStorage.setItem("cc_token",d.token);sessionStorage.setItem("cc_role","issuer");location.href="/app"}
+function guest(){sessionStorage.setItem("cc_role","public");location.href="/app"}
+</script></body></html>
